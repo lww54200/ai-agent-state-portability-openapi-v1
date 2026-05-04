@@ -1,0 +1,18 @@
+{
+  "issuer": "https://api.example-agent-host.com",
+  "spec_version": "1.0.0",
+  "authorization_endpoint": "https://api.example-agent-host.com/v1/auth/authorize",
+  "token_endpoint": "https://api.example-agent-host.com/v1/auth/token",
+  "supported_export_versions": ["1.0.0"],
+  "supported_state_classes": [
+    "conversation_memory",
+    "learned_preferences",
+    "persistent_state",
+    "agent_profile"
+  ],
+  "supported_encryption": [
+    "HPKE-v1-X25519-AES256GCM",
+    "JWE-ECDH-ES-A256GCM"
+  ],
+  "terms_of_service": "https://example-agent-host.com/terms"
+}

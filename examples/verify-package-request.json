@@ -1,0 +1,9 @@
+{
+  "digest": {
+    "alg": "sha-256",
+    "value": "rPOY4DBase64UrlDigestExample"
+  },
+  "received_at": "2026-05-05T05:07:00+08:00",
+  "receiver_id": "receiver.example",
+  "signature": "receiver_sig_over_export_digest_timestamp"
+}

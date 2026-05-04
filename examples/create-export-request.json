@@ -1,0 +1,28 @@
+{
+  "format": "agent-state-bundle+json",
+  "state_classes": [
+    "conversation_memory",
+    "learned_preferences",
+    "persistent_state"
+  ],
+  "time_range": {
+    "from": "2025-01-01T00:00:00Z",
+    "to": "2026-05-05T00:00:00Z"
+  },
+  "redaction_policy": {
+    "mode": "secrets_only"
+  },
+  "encryption": {
+    "algorithm": "HPKE-v1-X25519-AES256GCM",
+    "recipient_public_key": "u5GqExampleBase64UrlPublicKey",
+    "key_id": "receiver-key-2026-05"
+  },
+  "recipient": {
+    "type": "receiving_platform",
+    "identifier": "receiver.example",
+    "display_name": "Receiver Agent Platform"
+  },
+  "consent_receipt_id": "consent_01HV7Q8ZKT",
+  "include_audit_manifest": true,
+  "idempotency_key": "demo-export-0001"
+}

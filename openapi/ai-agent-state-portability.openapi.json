@@ -1,0 +1,1677 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "AI Agent State Portability API",
+    "version": "1.0.0",
+    "description": "Vendor-neutral API for secure export of AI agent conversation memory, learned preferences, and persistent state from a host server.",
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.example-agent-host.com/v1",
+      "description": "Example production host"
+    },
+    {
+      "url": "http://localhost:8080/v1",
+      "description": "Local development host"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Delegated consent and scoped token issuance."
+    },
+    {
+      "name": "Discovery",
+      "description": "Export capabilities and schemas."
+    },
+    {
+      "name": "Serialization",
+      "description": "State export jobs and manifests."
+    },
+    {
+      "name": "Transfer",
+      "description": "Package download and secure transfer."
+    },
+    {
+      "name": "Verification",
+      "description": "Integrity verification and audit events."
+    }
+  ],
+  "security": [
+    {
+      "OAuth2": [
+        "state.export:read"
+      ]
+    }
+  ],
+  "paths": {
+    "/.well-known/agent-state-portability": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Discover state portability capabilities",
+        "operationId": "getStatePortabilityMetadata",
+        "responses": {
+          "200": {
+            "description": "Public metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortabilityMetadata"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/auth/authorize": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Start an export authorization request",
+        "operationId": "createAuthorizationRequest",
+        "responses": {
+          "201": {
+            "description": "Authorization request created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizationRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/token": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Exchange authorization grant for scoped access token",
+        "operationId": "exchangeToken",
+        "responses": {
+          "200": {
+            "description": "Scoped bearer token issued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/state/classes": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "List exportable state classes",
+        "operationId": "listStateClasses",
+        "responses": {
+          "200": {
+            "description": "Exportable state classes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "classes"
+                  ],
+                  "properties": {
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StateClass"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:read"
+            ]
+          }
+        ]
+      }
+    },
+    "/state/schema": {
+      "get": {
+        "tags": [
+          "Discovery"
+        ],
+        "summary": "Get canonical state package schema",
+        "operationId": "getStatePackageSchema",
+        "responses": {
+          "200": {
+            "description": "JSON Schema-compatible package schema.",
+            "content": {
+              "application/schema+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "1.0.0"
+            }
+          }
+        ]
+      }
+    },
+    "/state/exports": {
+      "post": {
+        "tags": [
+          "Serialization"
+        ],
+        "summary": "Create a secure state export job",
+        "operationId": "createStateExport",
+        "responses": {
+          "202": {
+            "description": "Export job accepted.",
+            "headers": {
+              "Location": {
+                "description": "Export job URL.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportJob"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:create"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExportRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Serialization"
+        ],
+        "summary": "List state export jobs",
+        "operationId": "listStateExports",
+        "responses": {
+          "200": {
+            "description": "Export jobs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "exports"
+                  ],
+                  "properties": {
+                    "exports": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ExportJob"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ExportStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ]
+      }
+    },
+    "/state/exports/{export_id}": {
+      "get": {
+        "tags": [
+          "Serialization"
+        ],
+        "summary": "Get export job status and package manifest",
+        "operationId": "getStateExport",
+        "responses": {
+          "200": {
+            "description": "Export job details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ExportId"
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Serialization"
+        ],
+        "summary": "Cancel or delete an export job and associated package",
+        "operationId": "deleteStateExport",
+        "responses": {
+          "204": {
+            "description": "Deleted or cancelled."
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:delete"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ExportId"
+          }
+        ]
+      }
+    },
+    "/state/exports/{export_id}/package": {
+      "get": {
+        "tags": [
+          "Transfer"
+        ],
+        "summary": "Download encrypted export package",
+        "operationId": "downloadExportPackage",
+        "responses": {
+          "200": {
+            "description": "Encrypted export package.",
+            "headers": {
+              "Digest": {
+                "schema": {
+                  "type": "string",
+                  "example": "sha-256=:rPOY4D...=:"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partial content.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "Export is not ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:transfer"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ExportId"
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "example": "bytes=0-1048575"
+            }
+          }
+        ]
+      }
+    },
+    "/state/exports/{export_id}/transfer": {
+      "post": {
+        "tags": [
+          "Transfer"
+        ],
+        "summary": "Initiate server-side secure transfer",
+        "operationId": "createSecureTransfer",
+        "responses": {
+          "202": {
+            "description": "Transfer accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferJob"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:transfer"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ExportId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTransferRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/state/exports/{export_id}/verify": {
+      "post": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "Verify package integrity and receipt",
+        "operationId": "verifyExportPackage",
+        "responses": {
+          "200": {
+            "description": "Verification result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyPackageResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:verify"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ExportId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPackageRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/events": {
+      "get": {
+        "tags": [
+          "Verification"
+        ],
+        "summary": "List audit events for state export activity",
+        "operationId": "listAuditEvents",
+        "responses": {
+          "200": {
+            "description": "Audit events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuditEvent"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2": [
+              "state.export:audit"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "OAuth2": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://api.example-agent-host.com/v1/auth/authorize",
+            "tokenUrl": "https://api.example-agent-host.com/v1/auth/token",
+            "scopes": {
+              "state.export:read": "Read metadata/status",
+              "state.export:create": "Create exports",
+              "state.export:transfer": "Download or transfer packages",
+              "state.export:verify": "Verify receipt",
+              "state.export:delete": "Cancel/delete exports",
+              "state.export:audit": "Read audit events"
+            }
+          }
+        }
+      },
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "ExportId": {
+        "name": "export_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^exp_[A-Za-z0-9_-]{8,}$"
+        },
+        "example": "exp_01HV7Q9F8B4M2K6Y"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid authentication.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Insufficient scope or consent.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PortabilityMetadata": {
+        "type": "object",
+        "required": [
+          "issuer",
+          "spec_version",
+          "authorization_endpoint",
+          "token_endpoint",
+          "supported_export_versions",
+          "supported_state_classes",
+          "supported_encryption"
+        ],
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "format": "uri"
+          },
+          "spec_version": {
+            "type": "string"
+          },
+          "authorization_endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "token_endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "supported_export_versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supported_state_classes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation_memory",
+                "learned_preferences",
+                "persistent_state",
+                "tool_credentials_metadata",
+                "agent_profile",
+                "embeddings_index"
+              ]
+            }
+          },
+          "supported_encryption": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncryptionAlgorithm"
+            }
+          },
+          "terms_of_service": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "AuthorizationRequest": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "redirect_uri",
+          "scope",
+          "state",
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "code_challenge": {
+            "type": "string"
+          },
+          "code_challenge_method": {
+            "type": "string",
+            "enum": [
+              "S256"
+            ]
+          },
+          "user_hint": {
+            "type": "string"
+          }
+        }
+      },
+      "AuthorizationResponse": {
+        "type": "object",
+        "required": [
+          "authorization_request_id",
+          "authorization_url",
+          "expires_at"
+        ],
+        "properties": {
+          "authorization_request_id": {
+            "type": "string"
+          },
+          "authorization_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "user_code": {
+            "type": "string"
+          },
+          "verification_uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TokenRequest": {
+        "type": "object",
+        "required": [
+          "grant_type",
+          "client_id",
+          "code",
+          "redirect_uri",
+          "code_verifier"
+        ],
+        "properties": {
+          "grant_type": {
+            "type": "string",
+            "enum": [
+              "authorization_code"
+            ]
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "code_verifier": {
+            "type": "string"
+          }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "scope"
+        ],
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "minimum": 60
+          },
+          "scope": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        }
+      },
+      "StateClass": {
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "contains_personal_data",
+          "default_included",
+          "schema_ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "conversation_memory",
+              "learned_preferences",
+              "persistent_state",
+              "tool_credentials_metadata",
+              "agent_profile",
+              "embeddings_index"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "contains_personal_data": {
+            "type": "boolean"
+          },
+          "default_included": {
+            "type": "boolean"
+          },
+          "retention_period_days": {
+            "type": "integer",
+            "nullable": true
+          },
+          "schema_ref": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateExportRequest": {
+        "type": "object",
+        "required": [
+          "format",
+          "state_classes",
+          "encryption",
+          "recipient",
+          "consent_receipt_id"
+        ],
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "state_classes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversation_memory",
+                "learned_preferences",
+                "persistent_state",
+                "tool_credentials_metadata",
+                "agent_profile",
+                "embeddings_index"
+              ]
+            }
+          },
+          "time_range": {
+            "$ref": "#/components/schemas/TimeRange"
+          },
+          "redaction_policy": {
+            "$ref": "#/components/schemas/RedactionPolicy"
+          },
+          "encryption": {
+            "$ref": "#/components/schemas/EncryptionRequest"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/Recipient"
+          },
+          "consent_receipt_id": {
+            "type": "string"
+          },
+          "include_audit_manifest": {
+            "type": "boolean",
+            "default": true
+          },
+          "idempotency_key": {
+            "type": "string"
+          }
+        }
+      },
+      "ExportFormat": {
+        "type": "string",
+        "enum": [
+          "agent-state-bundle+json",
+          "agent-state-bundle+cbor",
+          "agent-state-bundle+jsonl"
+        ]
+      },
+      "TimeRange": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RedactionPolicy": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "secrets_only",
+              "personal_data_minimized",
+              "custom"
+            ],
+            "default": "secrets_only"
+          },
+          "custom_rules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EncryptionRequest": {
+        "type": "object",
+        "required": [
+          "algorithm",
+          "recipient_public_key"
+        ],
+        "properties": {
+          "algorithm": {
+            "$ref": "#/components/schemas/EncryptionAlgorithm"
+          },
+          "recipient_public_key": {
+            "type": "string"
+          },
+          "key_id": {
+            "type": "string"
+          }
+        }
+      },
+      "EncryptionAlgorithm": {
+        "type": "string",
+        "enum": [
+          "HPKE-v1-X25519-AES256GCM",
+          "JWE-ECDH-ES-A256GCM",
+          "age-v1-X25519"
+        ]
+      },
+      "Recipient": {
+        "type": "object",
+        "required": [
+          "type",
+          "identifier"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "user",
+              "agent",
+              "organization",
+              "receiving_platform"
+            ]
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          }
+        }
+      },
+      "ExportStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "serializing",
+          "encrypting",
+          "ready",
+          "transferring",
+          "verified",
+          "expired",
+          "cancelled",
+          "failed"
+        ]
+      },
+      "ExportJob": {
+        "type": "object",
+        "required": [
+          "export_id",
+          "status",
+          "created_at",
+          "expires_at",
+          "requested_state_classes"
+        ],
+        "properties": {
+          "export_id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExportStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requested_state_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "percent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/ExportManifest"
+          },
+          "download_url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        }
+      },
+      "ExportManifest": {
+        "type": "object",
+        "required": [
+          "package_version",
+          "format",
+          "encryption",
+          "digest",
+          "state_items",
+          "created_by",
+          "created_at"
+        ],
+        "properties": {
+          "package_version": {
+            "type": "string"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "encryption": {
+            "$ref": "#/components/schemas/EncryptionManifest"
+          },
+          "digest": {
+            "$ref": "#/components/schemas/Digest"
+          },
+          "byte_size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StateItemManifest"
+            }
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_host": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "EncryptionManifest": {
+        "type": "object",
+        "required": [
+          "algorithm",
+          "key_id"
+        ],
+        "properties": {
+          "algorithm": {
+            "$ref": "#/components/schemas/EncryptionAlgorithm"
+          },
+          "key_id": {
+            "type": "string"
+          },
+          "content_nonce": {
+            "type": "string"
+          }
+        }
+      },
+      "Digest": {
+        "type": "object",
+        "required": [
+          "alg",
+          "value"
+        ],
+        "properties": {
+          "alg": {
+            "type": "string",
+            "enum": [
+              "sha-256",
+              "sha-384",
+              "sha-512"
+            ]
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "StateItemManifest": {
+        "type": "object",
+        "required": [
+          "state_class",
+          "count",
+          "schema_ref"
+        ],
+        "properties": {
+          "state_class": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "schema_ref": {
+            "type": "string"
+          },
+          "digest": {
+            "$ref": "#/components/schemas/Digest"
+          }
+        }
+      },
+      "CreateTransferRequest": {
+        "type": "object",
+        "required": [
+          "destination",
+          "method"
+        ],
+        "properties": {
+          "destination": {
+            "type": "string",
+            "format": "uri"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "https_put",
+              "https_post",
+              "s3_presigned_put",
+              "gcs_signed_url"
+            ]
+          },
+          "receiver_challenge": {
+            "type": "string"
+          },
+          "receiver_signature": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TransferJob": {
+        "type": "object",
+        "required": [
+          "transfer_id",
+          "export_id",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "transfer_id": {
+            "type": "string"
+          },
+          "export_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "in_progress",
+              "succeeded",
+              "failed"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "destination": {
+            "type": "string",
+            "format": "uri"
+          },
+          "bytes_transferred": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        }
+      },
+      "VerifyPackageRequest": {
+        "type": "object",
+        "required": [
+          "digest",
+          "received_at"
+        ],
+        "properties": {
+          "digest": {
+            "$ref": "#/components/schemas/Digest"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receiver_id": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        }
+      },
+      "VerifyPackageResponse": {
+        "type": "object",
+        "required": [
+          "verified",
+          "export_id",
+          "status"
+        ],
+        "properties": {
+          "verified": {
+            "type": "boolean"
+          },
+          "export_id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExportStatus"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mismatch_reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AuditEvent": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "type",
+          "occurred_at",
+          "actor",
+          "export_id"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "authorization.created",
+              "consent.granted",
+              "export.created",
+              "export.ready",
+              "package.downloaded",
+              "transfer.started",
+              "transfer.completed",
+              "verification.received",
+              "export.deleted",
+              "export.failed"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "export_id": {
+            "type": "string"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "trace_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "examples": {
+      "PortabilityMetadataExample": {
+        "value": {
+          "issuer": "https://api.example-agent-host.com",
+          "spec_version": "1.0.0",
+          "authorization_endpoint": "https://api.example-agent-host.com/v1/auth/authorize",
+          "token_endpoint": "https://api.example-agent-host.com/v1/auth/token",
+          "supported_export_versions": [
+            "1.0.0"
+          ],
+          "supported_state_classes": [
+            "conversation_memory",
+            "learned_preferences",
+            "persistent_state",
+            "agent_profile"
+          ],
+          "supported_encryption": [
+            "HPKE-v1-X25519-AES256GCM",
+            "JWE-ECDH-ES-A256GCM"
+          ],
+          "terms_of_service": "https://example-agent-host.com/terms"
+        }
+      },
+      "CreateExportRequestExample": {
+        "value": {
+          "format": "agent-state-bundle+json",
+          "state_classes": [
+            "conversation_memory",
+            "learned_preferences",
+            "persistent_state"
+          ],
+          "time_range": {
+            "from": "2025-01-01T00:00:00Z",
+            "to": "2026-05-05T00:00:00Z"
+          },
+          "redaction_policy": {
+            "mode": "secrets_only"
+          },
+          "encryption": {
+            "algorithm": "HPKE-v1-X25519-AES256GCM",
+            "recipient_public_key": "u5GqExampleBase64UrlPublicKey",
+            "key_id": "receiver-key-2026-05"
+          },
+          "recipient": {
+            "type": "receiving_platform",
+            "identifier": "receiver.example",
+            "display_name": "Receiver Agent Platform"
+          },
+          "consent_receipt_id": "consent_01HV7Q8ZKT",
+          "include_audit_manifest": true,
+          "idempotency_key": "demo-export-0001"
+        }
+      },
+      "ExportJobCompletedExample": {
+        "value": {
+          "export_id": "exp_01HV7Q9F8B4M2K6Y",
+          "status": "ready",
+          "created_at": "2026-05-05T05:04:00+08:00",
+          "updated_at": "2026-05-05T05:05:12+08:00",
+          "expires_at": "2026-05-06T05:04:00+08:00",
+          "requested_state_classes": [
+            "conversation_memory",
+            "learned_preferences",
+            "persistent_state"
+          ],
+          "progress": {
+            "percent": 100,
+            "message": "Package encrypted and ready"
+          },
+          "download_url": "https://api.example-agent-host.com/v1/state/exports/exp_01HV7Q9F8B4M2K6Y/package",
+          "manifest": {
+            "package_version": "1.0.0",
+            "format": "agent-state-bundle+json",
+            "encryption": {
+              "algorithm": "HPKE-v1-X25519-AES256GCM",
+              "key_id": "receiver-key-2026-05",
+              "content_nonce": "b64u_nonce"
+            },
+            "digest": {
+              "alg": "sha-256",
+              "value": "rPOY4DBase64UrlDigestExample"
+            },
+            "byte_size": 1840321,
+            "state_items": [
+              {
+                "state_class": "conversation_memory",
+                "count": 128,
+                "schema_ref": "#/state/conversation_memory",
+                "digest": {
+                  "alg": "sha-256",
+                  "value": "memDigestExample"
+                }
+              },
+              {
+                "state_class": "learned_preferences",
+                "count": 34,
+                "schema_ref": "#/state/learned_preferences",
+                "digest": {
+                  "alg": "sha-256",
+                  "value": "prefDigestExample"
+                }
+              }
+            ],
+            "created_by": "agent-host.example",
+            "created_at": "2026-05-05T05:05:12+08:00",
+            "source_host": "https://api.example-agent-host.com"
+          }
+        }
+      },
+      "VerifyPackageRequestExample": {
+        "value": {
+          "digest": {
+            "alg": "sha-256",
+            "value": "rPOY4DBase64UrlDigestExample"
+          },
+          "received_at": "2026-05-05T05:07:00+08:00",
+          "receiver_id": "receiver.example",
+          "signature": "receiver_sig_over_export_digest_timestamp"
+        }
+      },
+      "AuditEventsExample": {
+        "value": {
+          "events": [
+            {
+              "event_id": "evt_01HV7Q81",
+              "type": "consent.granted",
+              "occurred_at": "2026-05-05T05:03:30+08:00",
+              "actor": "user:user_123",
+              "export_id": "exp_01HV7Q9F8B4M2K6Y",
+              "ip_address": "203.0.113.10",
+              "user_agent": "ReceiverApp/1.0"
+            },
+            {
+              "event_id": "evt_01HV7Q92",
+              "type": "export.ready",
+              "occurred_at": "2026-05-05T05:05:12+08:00",
+              "actor": "system:export-worker",
+              "export_id": "exp_01HV7Q9F8B4M2K6Y",
+              "metadata": {
+                "byte_size": 1840321
+              }
+            }
+          ]
+        }
+      },
+      "AuthorizationRequestExample": {
+        "value": {
+          "client_id": "receiving-platform-123",
+          "redirect_uri": "https://receiver.example/callback",
+          "scope": "state.export:read state.export:create state.export:transfer state.export:verify",
+          "state": "opaque-csrf-value",
+          "code_challenge": "VxZcP0dYp6tR7Gf3bE1dQFcrS256Example",
+          "code_challenge_method": "S256"
+        }
+      },
+      "AuthorizationResponseExample": {
+        "value": {
+          "authorization_request_id": "authreq_01HV7Q7B9T",
+          "authorization_url": "https://api.example-agent-host.com/consent?request=authreq_01HV7Q7B9T",
+          "expires_at": "2026-05-05T06:03:00+08:00"
+        }
+      },
+      "TokenRequestExample": {
+        "value": {
+          "grant_type": "authorization_code",
+          "client_id": "receiving-platform-123",
+          "code": "spl_code_abc123",
+          "redirect_uri": "https://receiver.example/callback",
+          "code_verifier": "plain-secret-verifier-used-to-create-challenge"
+        }
+      },
+      "TokenResponseExample": {
+        "value": {
+          "access_token": "eyJhbGciOi...example",
+          "token_type": "Bearer",
+          "expires_in": 900,
+          "scope": "state.export:read state.export:create state.export:transfer state.export:verify"
+        }
+      },
+      "ExportJobExample": {
+        "value": {
+          "export_id": "exp_01HV7Q9F8B4M2K6Y",
+          "status": "queued",
+          "created_at": "2026-05-05T05:04:00+08:00",
+          "updated_at": "2026-05-05T05:04:00+08:00",
+          "expires_at": "2026-05-06T05:04:00+08:00",
+          "requested_state_classes": [
+            "conversation_memory",
+            "learned_preferences",
+            "persistent_state"
+          ],
+          "progress": {
+            "percent": 0,
+            "message": "Export queued"
+          },
+          "download_url": null
+        }
+      },
+      "TransferJobExample": {
+        "value": {
+          "transfer_id": "xfer_01HV7QA6R5",
+          "export_id": "exp_01HV7Q9F8B4M2K6Y",
+          "status": "queued",
+          "created_at": "2026-05-05T05:06:00+08:00",
+          "completed_at": null,
+          "destination": "https://receiver.example/imports/agent-state/exp_01HV7Q9F8B4M2K6Y",
+          "bytes_transferred": 0
+        }
+      }
+    }
+  }
+}

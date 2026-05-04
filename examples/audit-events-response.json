@@ -1,0 +1,23 @@
+{
+  "events": [
+    {
+      "event_id": "evt_01HV7Q81",
+      "type": "consent.granted",
+      "occurred_at": "2026-05-05T05:03:30+08:00",
+      "actor": "user:user_123",
+      "export_id": "exp_01HV7Q9F8B4M2K6Y",
+      "ip_address": "203.0.113.10",
+      "user_agent": "ReceiverApp/1.0"
+    },
+    {
+      "event_id": "evt_01HV7Q92",
+      "type": "export.ready",
+      "occurred_at": "2026-05-05T05:05:12+08:00",
+      "actor": "system:export-worker",
+      "export_id": "exp_01HV7Q9F8B4M2K6Y",
+      "metadata": {
+        "byte_size": 1840321
+      }
+    }
+  ]
+}
